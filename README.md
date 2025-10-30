@@ -16,7 +16,7 @@ Within this project we constructed and implemented a non-iterative domain decomp
 
 The code is written in python3 and uses the software packages
 
-*   [python](https://www.python.org/), Version 3.13.0
+*   [python](https://www.python.org/), Version 3.12.7
 *   [FEniCSx](https://fenicsproject.org/), Version 0.9.0
 *   [adios4dolfinx](https://github.com/jorgensd/adios4dolfinx), Version 0.9.5
 *   [petsc4py](petsc=3.22.2), Version 3.24.0
@@ -28,7 +28,7 @@ The code is written in python3 and uses the software packages
 
 and the usual scientific software stack (numpy, scipy, matplotlib ...). Any reasonable new distribution works. 
 
-For convenience, we provide a reproduction environment via [conda-forge](https://conda-forge.org/). For that, please consider the instructions given below.
+For convenience, we provide a reproduction environment via [conda-forge](https://conda-forge.org/). For that, please consider the instructions given below. 
 
 ## Miniforge
 We recommend the installation of conda via 
@@ -46,7 +46,7 @@ and then following the steps in the interactive installation.
 
 ## Install commands via Miniforge
 - create and activate an environment:
-    - `conda create --name dsdg-env python=3.13.0`
+    - `conda create --name dsdg-env python=3.12`
     - `conda activate dsdg-env`
 - install the packages from *requirements.txt*:
     - `conda install --file requirements.txt`
@@ -54,7 +54,7 @@ and then following the steps in the interactive installation.
 ### Alternative setup (via conda install)
 In rare cases, depending on the underlying distribution, conda might fail to reproduce the environment. In this case it is possible to re-create the environment using 
 
-- `conda create --name dsdg-env python=3.13.0`
+- `conda create --name dsdg-env python=3.12`
 - `conda activate dsdg-env`
 - `conda install -c conda-forge adios2 fenics-dolfinx adios4dolfinx mpich pyvista gmsh python-gmsh`
 - `conda install -c conda-forge scipy h5py pandas matplotlib meshio sympy ipyparallel`
@@ -62,37 +62,61 @@ In rare cases, depending on the underlying distribution, conda might fail to rep
 conda will try to resolve the dependencies on your underlying distribution.
 
 ## Reproduction
-- `mpirun -np 6 python3 parallel/submeshing.py 0.01 2 1 --mesh_dir reference_mesh`
+In the following we give the commands in order to reproduce the experimental data corresponding to section 5 (Numerical experiments) of the present work.
+### Prepare folders
+- `mkdir log solutions`
+### Generate the reference solution
+- `mpirun -np 8 python3 parallel/submeshing.py 0.01 2 1 --mesh_dir reference_mesh`
 - `mpirun -np 8 python3 parallel/Leapfrog.py 0.0001 3.0 --mesh_dir reference_mesh`
-
-- `mpirun -np 8 python3 parallel/submeshing.py 0.012 2 1`
-- `mpirun -np 8 python3 parallel/DomainSplitting.py 0.02 3.0`
-- `mpirun -np 8 python3 parallel/CrankNicolson.py 0.02 3.0 --solvingType direct`
+### Mesh a coarser mesh for simulations with overlap parameter `ELL`
+- `mpirun -np 8 python3 parallel/submeshing.py 0.012 ELL 1`
+### Run the Crank-Nicolson method for `TAU`
+- `mpirun -np 8 python3 parallel/CrankNicolson.py TAU 3.0 --solvingType direct`
+### Try an iterative solver for the global Crank-Nicolson (cg+gamg)
 - `mpirun -np 8 python3 parallel/CrankNicolson.py 0.0002 3.0 --preconditioner gamg`
+### Run the domain splitting method for `TAU` (with cg + icc as solver)
+- `mpirun -np 8 python3 parallel/DomainSplitting.py 0.02 3.0`
+### Run the domain splitting method for `TAU` (with cholesky solver)
+- `mpirun -np 8 python3 parallel/DomainSplitting.py 0.02 3.0 --solvingType direct`
 
+### Parameters
+List of `ELL`s used for the domain splitting method: 
+- 1
+- 4
+- 8
 
+Note that you need to run the `submeshing.py` script again if you want to switch between `ELL`s.
 
-h: 
-0.012
-0.01
+List of `TAU`s used for the convergence plots: 
+- 0.02
+- 0.012658227848101266
+- 0.007978723404255319
+- 0.005025125628140704
+- 0.003171247357293869
+- 0.002
+- 0.0012620950778291964
+- 0.0007963897000265463
+- 0.0005024284039524368
+- 0.00031699070160608623
+- 0.0002
 
-ell: 
-1
-4
-8
+and `TAU = 0.001` for the comparison in Table 1 and Figure 9.
 
-taus: 
-0.02
-0.012658227848101266
-0.007978723404255319
-0.005025125628140704
-0.003171247357293869
-0.002
-0.0012620950778291964
-0.0007963897000265463
-0.0005024284039524368
-0.00031699070160608623
-0.0002
+### Postprocessing
+
+Note, that all simulation scripts only produce the approximations and save them with `adios4dolfinx` to the solution folder. After that, you can use the postprocessing files
+- `parallel/postprocessing/pp_DSLF.py`
+- `parallel/postprocessing/pp_DSCN.py`
+- `parallel/postprocessing/pp_CNLF.py`
+
+to load the desired approximations, do different error calculations or invoke plot routines. For that, you can either start the postprocessing scripts with `mpirun` or just plain with `python`. Note, that the number of processes used in the postprocessing does not need to coincide with the number of processes used in the simulation, which is a nice feauture of `adios4dolfinx`.
+If you want (a global) plot use 
+- `python3 parallel/postprocessing/pp_DSCN.py`
+
+and if you only need the errors you can also use for example 
+- `mpirun -np 8 python3 parallel/postprocessing/pp_DSCN.py`
+
+Use the dictionaries at the top of the file to specify which approximations you want to compare/load.
 
 
 ## Acknowledgments
