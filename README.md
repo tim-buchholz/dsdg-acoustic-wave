@@ -56,7 +56,7 @@ In rare cases, depending on the underlying distribution, conda might fail to rep
 
 - `conda create --name dsdg-env python=3.12`
 - `conda activate dsdg-env`
-- `conda install -c conda-forge adios2 fenics-dolfinx adios4dolfinx mpich pyvista gmsh python-gmsh`
+- `conda install -c conda-forge fenics-dolfinx=0.9.0 adios2 adios4dolfinx mpich pyvista gmsh python-gmsh`
 - `conda install -c conda-forge scipy h5py pandas matplotlib meshio sympy ipyparallel`
 
 conda will try to resolve the dependencies on your underlying distribution.
