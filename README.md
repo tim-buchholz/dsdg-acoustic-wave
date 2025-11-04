@@ -69,7 +69,7 @@ In the following we give the commands in order to reproduce the experimental dat
 - `mpirun -np 8 python3 parallel/submeshing.py 0.01 2 1 --mesh_dir reference_mesh`
 - `mpirun -np 8 python3 parallel/Leapfrog.py 0.0001 3.0 --mesh_dir reference_mesh`
 ### Mesh a coarser mesh for simulations with overlap parameter `ELL`
-- `mpirun -np 8 python3 parallel/submeshing.py 0.012 ELL 1`
+- `mpirun -np 8 python3 parallel/submeshing.py 0.012 2 ELL`
 ### Run the Crank-Nicolson method for `TAU`
 - `mpirun -np 8 python3 parallel/CrankNicolson.py TAU 3.0 --solvingType direct`
 ### Try an iterative solver for the global Crank-Nicolson (cg+gamg)
@@ -81,7 +81,7 @@ In the following we give the commands in order to reproduce the experimental dat
 
 ### Parameters
 List of `ELL`s used for the domain splitting method: 
-- 1
+- 2
 - 4
 - 8
 
