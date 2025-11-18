@@ -111,8 +111,14 @@ def error_norm_ref(
     **kwargs
 ):
     # Create higher order function space
+    dg = u_ref.function_space.ufl_element().discontinuous
+    family_name_ref = u_ref.function_space.ufl_element().family_name
+    if dg and family_name_ref == "P":
+        family_ref = "DG"
+    else: 
+        family_ref = u_ref.function_space.ufl_element().element_family
+
     degree_ref = u_ref.function_space.ufl_element().degree
-    family_ref = u_ref.function_space.ufl_element().element_family
     mesh_ref = u_ref.function_space.mesh
     V_ref = dfx.fem.functionspace(mesh_ref, (family_ref, degree_ref))
     W_ref = dfx.fem.functionspace(mesh_ref, (family_ref, degree_ref + degree_raise))
@@ -155,13 +161,14 @@ def error_norm(
     **kwargs
 ):
     # Create higher order function space
-    if dfx.__version__ < "0.8.0":
-        degree = uh.function_space.ufl_element().degree()
-        family = uh.function_space.ufl_element().family()
+    dg = uh.function_space.ufl_element().discontinuous
+    family_name = uh.function_space.ufl_element().family_name
+    if dg and family_name == "P":
+        family = "DG"
     else:
-        degree = uh.function_space.ufl_element().degree
         family = uh.function_space.ufl_element().element_family
 
+    degree = uh.function_space.ufl_element().degree
     mesh = uh.function_space.mesh
     V = dfx.fem.functionspace(mesh, (family, degree))
     W = dfx.fem.functionspace(mesh, (family, degree + degree_raise))
